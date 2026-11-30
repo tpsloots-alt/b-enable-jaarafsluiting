@@ -366,7 +366,7 @@ async function certificate(res){
  text("Totaalscore",540,752,"400 28px "+B,"#4A5B6E");x.font="800 84px "+H;const sw=x.measureText(String(res.score)).width;text(String(res.score),530,830,x.font,"#193657");text("/ 1000",540+sw/2,830,"400 28px "+B,"#4A5B6E","left");
  x.font="400 27px "+B;x.fillStyle="#16283C";x.textAlign="center";wrap(x,res.j,540,876,900,34);
  box(0,950,1080,130,0,"#193657");text("Overleef jij de jaarafsluiting?",540,gameUrl()?1008:1028,"800 44px "+H,"#fff");
- if(gameUrl()){let u=gameUrl().replace(/^https?:\/\//,"");if(u.length>60)u=u.slice(0,59)+"…";text(u,540,1052,"400 26px "+B,"#F0A57A")}
+ if(gameUrl()){let u=gameUrl().replace(/^https?:\/\//,"").replace(/\/$/,"");if(u.length>60)u=u.slice(0,59)+"…";text(u,540,1052,"400 26px "+B,"#F0A57A")}
  return new Promise(ok=>cv.toBlob(b=>ok({blob:b,url:cv.toDataURL("image/png")}),"image/png"))}
 
 let saver=null,claudeView=!!(window.claude&&window.claude.use);
@@ -377,7 +377,7 @@ async function finish(){const alive=g.dead<0,v=verdict(),score=totalScore(g),res
  const wrapEl=el("div",null,"end enter"),h=el("h1",(alive?"Getekend! ":"Afgekeurd. ")+v.t);h.tabIndex=-1;
  const pic=el("img");pic.className="cert";pic.alt=`Certificaat Overleef de Jaarafsluiting. ${alive?"Getekend":"Afgekeurd"}. ${v.t}. Totaalscore ${score} van 1000. ${N.map((n,i)=>n+" "+g.m[i]).join(", ")}. ${v.j}`;
  const meta=el("p",(score>best&&best?`Nieuw record: ${score} punten (was ${best}).`:`${score} punten. Record: ${Math.max(score,best)}.`)+(isNew?" Nieuwe uitslag ontdekt!":"")+` ${found.size}/${ALLTYPES.length} verzameld.`,"record");
- const tip=el("p",alive?(score<750?"Kun jij boven de 750 komen?":"Topscore. Nu je collega’s nog."):`Je strandde na ${g.r} van ${ROUNDS} beslissingen. ${["Controleer iets vaker je onderbouwing.","Je team heeft eerder lucht nodig.","Neem de directie vaker mee.","Slaap is ook een proces."][g.dead]}`,"muted");
+ const tip=el("p",alive?(score<700?"Kun jij boven de 700 komen?":"Topscore. Nu je collega’s nog."):`Je strandde na ${g.r} van ${ROUNDS} beslissingen. ${["Controleer iets vaker je onderbouwing.","Je team heeft eerder lucht nodig.","Neem de directie vaker mee.","Slaap is ook een proces."][g.dead]}`,"muted");
  const msg=el("p",null,"msg");msg.setAttribute("role","status");const extra=el("div");
  const url=gameUrl(),text=`Overleef de Jaarafsluiting: ${alive?"GETEKEND":"AFGEKEURD"}. Mijn controllertype: ${v.t} (${score}/1000).\n${N.map((n,i)=>n+" "+g.m[i]).join(" · ")}\nOverleef jij de jaarafsluiting?${url?"\n"+url:""}`;
  let file=null,blob=null;
@@ -385,17 +385,17 @@ async function finish(){const alive=g.dead<0,v=verdict(),score=totalScore(g),res
  const dl=button("Download certificaat",async()=>{if(!blob)return;const name="overleef-de-jaarafsluiting.png";
   try{if(claudeView){if(!saver){msg.textContent="Downloaden is hier niet beschikbaar. Houd de afbeelding ingedrukt of klik er met rechts op om te bewaren.";return}await saver.save({filename:name,data:blob});msg.textContent="Certificaat opgeslagen."}
   else{const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg.textContent="Download gestart. Zie je niets? Houd de afbeelding ingedrukt om te bewaren."}}
-  catch(e){msg.textContent="Niet opgeslagen. Houd de afbeelding ingedrukt of klik er met rechts op om te bewaren."}},"main");
+  catch(e){msg.textContent="Niet opgeslagen. Houd de afbeelding ingedrukt of klik er met rechts op om te bewaren."}});
  const share=button("Deel resultaat",async()=>{
   const tries=[];if(file&&navigator.canShare&&navigator.canShare({files:[file]}))tries.push({files:[file],text});if(navigator.share)tries.push({text});
   for(const data of tries){try{await navigator.share(data);msg.textContent="Gedeeld.";return}catch(e){if(e.name==="AbortError")return}}
   const ok=await copy();if(ok)msg.textContent="Direct delen kan hier niet. De tekst is gekopieerd: download het certificaat en voeg beide toe aan je bericht.";
-  if(url){const a=el("a","Open LinkedIn om te delen","link");a.href="https://www.linkedin.com/sharing/share-offsite/?url="+encodeURIComponent(url);a.target="_blank";a.rel="noopener";extra.append(a)}});
- dl.disabled=true;
- const row=el("div",null,"actions");row.append(dl,share,button("Kopieer resultaat",copy),button("Speel opnieuw",start));
+  if(url&&!extra.querySelector("a")){const a=el("a","Open LinkedIn om te delen","link");a.href="https://www.linkedin.com/sharing/share-offsite/?url="+encodeURIComponent(url);a.target="_blank";a.rel="noopener";extra.append(a)}},"main");
+ dl.disabled=share.disabled=true;
+ const row=el("div",null,"actions");row.append(share,dl,button("Kopieer resultaat",copy),button("Speel opnieuw",start));
  wrapEl.append(h,meta,tip,pic,row,msg,extra);screen(wrapEl);h.focus({preventScroll:true});
  if(alive)confetti();
- const out=await certificate(res);pic.src=out.url;blob=out.blob;if(blob){dl.disabled=false;try{file=new File([blob],"overleef-de-jaarafsluiting.png",{type:"image/png"})}catch(e){}}}
+ let out={};try{out=await certificate(res)}catch(e){console.warn(e)}if(out.url)pic.src=out.url;blob=out.blob;if(blob){dl.disabled=false;try{file=new File([blob],"overleef-de-jaarafsluiting.png",{type:"image/png"})}catch(e){}}share.disabled=false}
 function confetti(){["#C74612","#193657","#2A9D8F","#D08A1D"].forEach(c=>{for(let i=0;i<12;i++){const e=el("i",null,"confetti");e.style.cssText=`left:${Math.random()*98}vw;background:${c};animation-delay:${Math.random()*.8}s`;document.body.append(e);setTimeout(()=>e.remove(),3600)}})}
 intro();
 </script>
